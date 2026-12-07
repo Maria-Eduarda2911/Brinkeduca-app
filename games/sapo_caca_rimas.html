@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sapo Caça-Rimas</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    position: fixed;
+    background: #0d4f3c;
+    font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+  }
+
+  .game-container {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    background: linear-gradient(180deg, #7dd3fc 0%, #38bdf8 28%, #10b981 30%, #047857 100%);
+  }
+
+  /* HUD Superior */
+  .hud {
+    height: 48px;
+    background: rgba(6, 78, 59, 0.92);
+    border-bottom: 3px solid #34d399;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 12px;
+    z-index: 10;
+    color: #fff;
+  }
+  .btn-menu {
+    background: #fef08a;
+    color: #14532d;
+    border: 2px solid #eab308;
+    border-bottom: 3px solid #ca8a04;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn-menu:active { transform: translateY(1px); }
+  .hud-stats {
+    display: flex;
+    gap: 12px;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .hud-score { color: #fde047; }
+
+  /* Faixa do Desafio */
+  .challenge-banner {
+    background: #ffffff;
+    margin: 10px 14px 0;
+    padding: 10px 14px;
+    border-radius: 16px;
+    border: 3px solid #15803d;
+    box-shadow: 0 4px 0 rgba(21, 128, 61, 0.35);
+    text-align: center;
+    z-index: 10;
+  }
+  .challenge-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: #15803d;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .challenge-target {
+    font-size: 22px;
+    font-weight: 900;
+    color: #0f172a;
+    margin-top: 2px;
+  }
+
+  /* Canvas da Lagoa */
+  #pondCanvas {
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  /* Menu Inicial e Game Over */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(6, 78, 59, 0.95);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+    z-index: 20;
+    text-align: center;
+    gap: 14px;
+  }
+  .title-emoji { font-size: 56px; }
+  .game-title {
+    font-size: 28px;
+    font-weight: 900;
+    color: #fde047;
+    text-shadow: 2px 3px 0 #14532d;
+  }
+  .game-desc {
+    font-size: 14px;
+    color: #d1fae5;
+    line-height: 1.4;
+    max-width: 300px;
+  }
+  .mode-group {
+    width: 100%;
+    max-width: 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 6px;
+  }
+  .mode-btn {
+    background: #065f46;
+    color: #ecfdf5;
+    border: 2px solid #34d399;
+    border-bottom: 4px solid #064e3b;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: left;
+  }
+  .mode-btn.active {
+    background: #22c55e;
+    color: #052e16;
+    border-color: #bbf7d0;
+    border-bottom-color: #15803d;
+  }
+  .mode-sub {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    opacity: 0.9;
+    margin-top: 2px;
+  }
+  .btn-start {
+    width: 100%;
+    max-width: 300px;
+    background: #facc15;
+    color: #14532d;
+    border: 2px solid #fef08a;
+    border-bottom: 5px solid #ca8a04;
+    border-radius: 14px;
+    padding: 14px;
+    font-size: 18px;
+    font-weight: 900;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+  .btn-start:active { transform: translateY(2px); border-bottom-width: 3px; }
+</style>
+</head>
+<body>
+
+<div class="game-container">
+  <!-- HUD -->
+  <div class="hud">
+    <button class="btn-menu" onclick="openMenu()">← Menu</button>
+    <div class="hud-stats">
+      <span class="hud-score">⭐ <span id="dispScore">0</span></span>
+      <span id="dispLives">❤️❤️❤️</span>
+    </div>
+  </div>
+
+  <!-- Desafio Atual -->
+  <div class="challenge-banner" id="challengeBanner" style="display: none;">
+    <div class="challenge-label" id="challengeLabel">TOQUE NA MOSCA CERTA</div>
+    <div class="challenge-target" id="challengeTarget">RIMA COM: PÃO</div>
+  </div>
+
+  <!-- Lagoa -->
+  <canvas id="pondCanvas"></canvas>
+
+  <!-- Tela de Menu / Fim de Jogo -->
+  <div class="overlay" id="overlayScreen">
+    <div class="title-emoji">🐸</div>
+    <div class="game-title">SAPO CAÇA-RIMAS</div>
+    <div class="game-desc">Toque na mosca ou libélula com a palavra certa para o sapo pegar com a língua!</div>
+
+    <div class="mode-group">
+      <button class="mode-btn active" id="btnMode1" onclick="selectMode('rimas')">
+        🌱 1º e 2º Ano: Rimas
+        <span class="mode-sub">Ex: PÃO → MÃO, BOLA → COLA</span>
+      </button>
+      <button class="mode-btn" id="btnMode2" onclick="selectMode('avancado')">
+        🚀 3º ao 5º Ano: Vocabulário
+        <span class="mode-sub">Opostos, sinônimos, verbos e animais</span>
+      </button>
+    </div>
+
+    <button class="btn-start" onclick="startGame()">▶ COMEÇAR A JOGAR</button>
+  </div>
+</div>
+
+<script>
+  // Áudio via Web Audio API (sem dependências)
+  const Sound = {
+    ctx: null,
+    init() {
+      if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    },
+    tone(freq, type, dur, endFreq = null, vol = 0.12) {
+      if (!this.ctx) return;
+      try {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, this.ctx.currentTime + dur);
+        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + dur);
+      } catch (e) {}
+    },
+    tongue() { this.tone(320, 'sine', 0.08, 620, 0.1); },
+    win() {
+      this.tone(523, 'triangle', 0.12, null, 0.14);
+      setTimeout(() => this.tone(659, 'triangle', 0.18, null, 0.14), 90);
+    },
+    miss() { this.tone(160, 'sawtooth', 0.22, 95, 0.12); }
+  };
+
+  // Banco de Desafios
+  const CHALLENGES = {
+    rimas: [
+      { label: 'RIMA COM', prompt: 'PÃO', correct: 'MÃO', wrong: ['BOLA', 'CASA', 'MESA'] },
+      { label: 'RIMA COM', prompt: 'BOLA', correct: 'COLA', wrong: ['PATO', 'SOL', 'LIVRO'] },
+      { label: 'RIMA COM', prompt: 'GATO', correct: 'PATO', wrong: ['PEIXE', 'FLOR', 'NUVEM'] },
+      { label: 'RIMA COM', prompt: 'JANELA', correct: 'PANELA', wrong: ['PORTA', 'SAPATO', 'CAMA'] },
+      { label: 'RIMA COM', prompt: 'MENINO', correct: 'SINO', wrong: ['BOLO', 'CARRO', 'PIPA'] },
+      { label: 'RIMA COM', prompt: 'ANEL', correct: 'PAPEL', wrong: ['DADO', 'COPO', 'FOCA'] },
+      { label: 'RIMA COM', prompt: 'BALÃO', correct: 'LEÃO', wrong: ['TIGRE', 'UVA', 'LÁPIS'] },
+      { label: 'RIMA COM', prompt: 'FOCA', correct: 'PIPOCA', wrong: ['BANANA', 'RATO', 'LUA'] },
+      { label: 'RIMA COM', prompt: 'BOTA', correct: 'GOTA', wrong: ['MEIA', 'CHUVA', 'SOL'] },
+      { label: 'RIMA COM', prompt: 'DENTE', correct: 'PENTE', wrong: ['BOCA', 'NARIZ', 'OLHO'] }
+    ],
+    avancado: [
+      { label: 'PEGUE UM', prompt: 'ANIMAL', correct: 'TIGRE', wrong: ['CADEIRA', 'CORRER', 'AZUL'] },
+      { label: 'PEGUE UM', prompt: 'VERBO (AÇÃO)', correct: 'PULAR', wrong: ['BONITO', 'MESA', 'VERDE'] },
+      { label: 'OPOSTO DE', prompt: 'GRANDE', correct: 'PEQUENO', wrong: ['ALTO', 'FORTE', 'BONITO'] },
+      { label: 'OPOSTO DE', prompt: 'QUENTE', correct: 'FRIO', wrong: ['SOL', 'FOGO', 'CLARO'] },
+      { label: 'MESMO SENTIDO DE', prompt: 'ALEGRE', correct: 'CONTENTE', wrong: ['TRISTE', 'BRAVO', 'LENTO'] },
+      { label: 'MESMO SENTIDO DE', prompt: 'VELOZ', correct: 'RÁPIDO', wrong: ['DEVAGAR', 'PESADO', 'LONGE'] },
+      { label: 'PEGUE UM', prompt: 'ADJETIVO', correct: 'COLORIDO', wrong: ['CADERNO', 'ANDAR', 'BRASIL'] },
+      { label: 'PLURAL DE', prompt: 'PÃO', correct: 'PÃES', wrong: ['PÃOS', 'PÕES', 'PÃOZINHO'] },
+      { label: 'PLURAL DE', prompt: 'ANIMAL', correct: 'ANIMAIS', wrong: ['ANIMAU', 'ANIMALES', 'ANIMALZ'] },
+      { label: 'PEGUE UMA', prompt: 'FRUTA', correct: 'MORANGO', wrong: ['LÁPIS', 'CANTAR', 'AMIGOS'] }
+    ]
+  };
+
+  const canvas = document.getElementById('pondCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let mode = 'rimas';
+  let isPlaying = false;
+  let score = 0;
+  let lives = 3;
+  let flies = [];
+  let floatingTexts = [];
+  let ripples = [];
+  let currentChallenge = null;
+  let tongue = { active: false, targetX: 0, targetY: 0, progress: 0, returning: false };
+  let frogBlink = 0;
+
+  function resizeCanvas() {
+    canvas.width = canvas.clientWidth || 360;
+    canvas.height = canvas.clientHeight || 420;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function selectMode(selected) {
+    Sound.init();
+    mode = selected;
+    document.getElementById('btnMode1').classList.toggle('active', selected === 'rimas');
+    document.getElementById('btnMode2').classList.toggle('active', selected === 'avancado');
+  }
+
+  function openMenu() {
+    isPlaying = false;
+    document.getElementById('challengeBanner').style.display = 'none';
+    const overlay = document.getElementById('overlayScreen');
+    overlay.querySelector('.game-title').innerText = 'SAPO CAÇA-RIMAS';
+    overlay.querySelector('.game-desc').innerText = 'Toque na mosca ou libélula com a palavra certa para o sapo pegar com a língua!';
+    overlay.style.display = 'flex';
+  }
+
+  function startGame() {
+    Sound.init();
+    resizeCanvas();
+    score = 0;
+    lives = 3;
+    flies = [];
+    floatingTexts = [];
+    tongue.active = false;
+    isPlaying = true;
+    document.getElementById('overlayScreen').style.display = 'none';
+    document.getElementById('challengeBanner').style.display = 'block';
+    updateHUD();
+    nextChallenge();
+  }
+
+  function gameOver() {
+    isPlaying = false;
+    document.getElementById('challengeBanner').style.display = 'none';
+    const overlay = document.getElementById('overlayScreen');
+    overlay.querySelector('.game-title').innerText = 'FIM DE JOGO!';
+    overlay.querySelector('.game-desc').innerText = `Você fez ${score} pontos na lagoa! Quer tentar de novo?`;
+    overlay.style.display = 'flex';
+  }
+
+  function updateHUD() {
+    document.getElementById('dispScore').innerText = score;
+    document.getElementById('dispLives').innerText = '❤️'.repeat(Math.max(0, lives)) || '💔';
+  }
+
+  function nextChallenge() {
+    const pool = CHALLENGES[mode];
+    currentChallenge = pool[Math.floor(Math.random() * pool.length)];
+
+    document.getElementById('challengeLabel').innerText = currentChallenge.label;
+    document.getElementById('challengeTarget').innerText = currentChallenge.prompt;
+
+    // Cria 1 mosca certa e 2 ou 3 erradas
+    const options = [
+      { word: currentChallenge.correct, isCorrect: true },
+      ...currentChallenge.wrong.slice(0, 2).map(w => ({ word: w, isCorrect: false }))
+    ].sort(() => Math.random() - 0.5);
+
+    const w = canvas.width;
+    const h = canvas.height;
+    const topMargin = 45;
+    const maxY = Math.max(140, h - 165);
+
+    flies = options.map((opt, idx) => {
+      const slotHeight = (maxY - topMargin) / options.length;
+      const baseY = topMargin + idx * slotHeight + slotHeight * 0.5;
+      const dir = idx % 2 === 0 ? 1 : -1;
+      return {
+        word: opt.word,
+        isCorrect: opt.isCorrect,
+        x: 60 + Math.random() * Math.max(80, w - 120),
+        y: baseY,
+        baseY: baseY,
+        vx: dir * (0.45 + Math.random() * 0.35),
+        phase: Math.random() * Math.PI * 2,
+        isDragonfly: idx === 1,
+        shake: 0
+      };
+    });
+  }
+
+  // Toque / Clique nas Moscas
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!isPlaying || tongue.active) return;
+    Sound.init();
+
+    const rect = canvas.getBoundingClientRect();
+    const tapX = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const tapY = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+    // Verifica colisão generosa com alguma mosca
+    let hitFly = null;
+    for (const fly of flies) {
+      const dx = tapX - fly.x;
+      const dy = tapY - fly.y;
+      if (Math.abs(dx) < 58 && Math.abs(dy) < 34) {
+        hitFly = fly;
+        break;
+      }
+    }
+
+    if (hitFly) {
+      Sound.tongue();
+      tongue = {
+        active: true,
+        targetX: hitFly.x,
+        targetY: hitFly.y,
+        progress: 0,
+        returning: false,
+        hitFly: hitFly
+      };
+    } else {
+      // Onda na água onde tocou
+      ripples.push({ x: tapX, y: tapY, r: 4, alpha: 0.7 });
+    }
+  });
+
+  function resolveCatch(fly) {
+    if (fly.isCorrect) {
+      Sound.win();
+      score += 100;
+      floatingTexts.push({ x: fly.x, y: fly.y, text: '+100 ⭐', color: '#fde047', life: 45 });
+      updateHUD();
+      flies = [];
+      setTimeout(() => {
+        if (isPlaying) nextChallenge();
+      }, 450);
+    } else {
+      Sound.miss();
+      lives--;
+      fly.shake = 18;
+      floatingTexts.push({ x: fly.x, y: fly.y, text: 'Ops! ❌', color: '#fca5a5', life: 45 });
+      updateHUD();
+      if (lives <= 0) {
+        setTimeout(gameOver, 400);
+      }
+    }
+  }
+
+  function update() {
+    frogBlink++;
+
+    // Ondas na lagoa
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      ripples[i].r += 1.2;
+      ripples[i].alpha -= 0.02;
+      if (ripples[i].alpha <= 0) ripples.splice(i, 1);
+    }
+
+    // Textos flutuantes
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      floatingTexts[i].y -= 1.1;
+      floatingTexts[i].life--;
+      if (floatingTexts[i].life <= 0) floatingTexts.splice(i, 1);
+    }
+
+    if (!isPlaying) return;
+
+    // Movimento das moscas
+    flies.forEach(fly => {
+      fly.phase += 0.07;
+      fly.x += fly.vx;
+      fly.y = fly.baseY + Math.sin(fly.phase) * 10;
+
+      if (fly.x < 55) { fly.x = 55; fly.vx = Math.abs(fly.vx); }
+      if (fly.x > canvas.width - 55) { fly.x = canvas.width - 55; fly.vx = -Math.abs(fly.vx); }
+      if (fly.shake > 0) fly.shake--;
+    });
+
+    // Animação da língua do sapo
+    if (tongue.active) {
+      if (!tongue.returning) {
+        tongue.progress += 0.22;
+        if (tongue.progress >= 1) {
+          tongue.progress = 1;
+          tongue.returning = true;
+          if (tongue.hitFly) resolveCatch(tongue.hitFly);
+        }
+      } else {
+        tongue.progress -= 0.22;
+        if (tongue.progress <= 0) {
+          tongue.active = false;
+          tongue.progress = 0;
+        }
+      }
+    }
+  }
+
+  function draw() {
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Lagoa
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#0ea5e9');
+    grad.addColorStop(0.18, '#10b981');
+    grad.addColorStop(1, '#065f46');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Ondas na água
+    ripples.forEach(rp => {
+      ctx.strokeStyle = `rgba(255,255,255,${rp.alpha})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+
+    // Vitórias-régias decorativas
+    drawLilyPad(55, h - 50, 32);
+    drawLilyPad(w - 55, h - 75, 28);
+
+    // Vitória-régia central do sapo
+    const frogX = w / 2;
+    const frogY = h - 62;
+    drawLilyPad(frogX, frogY + 18, 56);
+
+    // Língua do sapo (desenhada atrás da boca)
+    if (tongue.active) {
+      const tipX = frogX + (tongue.targetX - frogX) * tongue.progress;
+      const tipY = (frogY - 6) + (tongue.targetY - (frogY - 6)) * tongue.progress;
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(frogX, frogY - 6);
+      ctx.lineTo(tipX, tipY);
+      ctx.stroke();
+
+      ctx.fillStyle = '#f43f5e';
+      ctx.beginPath();
+      ctx.arc(tipX, tipY, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Sapinho
+    drawFrog(frogX, frogY);
+
+    // Moscas e Libélulas com palavras
+    flies.forEach(drawFly);
+
+    // Textos flutuantes
+    floatingTexts.forEach(ft => {
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+    });
+  }
+
+  function drawLilyPad(x, y, r) {
+    ctx.fillStyle = '#16a34a';
+    ctx.beginPath();
+    ctx.ellipse(x, y, r, r * 0.45, 0, 0.2, Math.PI * 2 - 0.2);
+    ctx.lineTo(x, y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  function drawFrog(x, y) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Corpo
+    ctx.fillStyle = '#4ade80';
+    ctx.beginPath();
+    ctx.ellipse(0, 8, 32, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Barriga clara
+    ctx.fillStyle = '#dcfce7';
+    ctx.beginPath();
+    ctx.ellipse(0, 14, 20, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Olhos
+    const isBlinking = (frogBlink % 180) > 172;
+    [-14, 14].forEach(ex => {
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.arc(ex, -14, 11, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (isBlinking) {
+        ctx.strokeStyle = '#14532d';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(ex - 6, -14);
+        ctx.lineTo(ex + 6, -14);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex, -14, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(ex, -14, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    // Sorriso
+    ctx.strokeStyle = '#14532d';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, -2, 14, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawFly(fly) {
+    const shakeX = fly.shake > 0 ? (Math.random() - 0.5) * 8 : 0;
+    ctx.save();
+    ctx.translate(fly.x + shakeX, fly.y);
+
+    // Asas batendo
+    const wingFlap = Math.sin(Date.now() * 0.04) * 5;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.beginPath();
+    ctx.ellipse(-10, -26 + wingFlap * 0.3, 10, 6, -0.4, 0, Math.PI * 2);
+    ctx.ellipse(10, -26 - wingFlap * 0.3, 10, 6, 0.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Corpo do inseto
+    ctx.fillStyle = fly.isDragonfly ? '#06b6d4' : '#334155';
+    ctx.beginPath();
+    ctx.ellipse(0, -22, 8, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Placa com a palavra
+    ctx.font = 'bold 16px sans-serif';
+    const textWidth = ctx.measureText(fly.word).width;
+    const boxW = Math.max(78, textWidth + 24);
+    const boxH = 34;
+
+    ctx.fillStyle = fly.shake > 0 ? '#fee2e2' : '#ffffff';
+    ctx.strokeStyle = fly.shake > 0 ? '#ef4444' : '#15803d';
+    ctx.lineWidth = 3;
+
+    ctx.beginPath();
+    ctx.roundRect(-boxW / 2, -12, boxW, boxH, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(fly.word, 0, 5);
+
+    ctx.restore();
+  }
+
+  function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>

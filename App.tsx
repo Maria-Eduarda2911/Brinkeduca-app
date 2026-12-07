@@ -10,6 +10,7 @@ import GamesScreen from './src/screens/GamesScreen';
 import RankingScreen from './src/screens/RankingScreen';
 import MatemagicaScreen from './src/screens/MatemagicaScreen';
 import TypeBlasterScreen from './src/screens/TypeBlasterScreen';
+import SapoCacaRimasScreen from './src/screens/SapoCacaRimasScreen';
 import AchievementsScreen from './src/screens/AchievementsScreen';
 import { obterConquistas, obterResumoGamificacao, registrarConclusaoQuiz, registrarJogoVisitado, type Conquista } from './src/services/gamification';
 import { styles } from './src/styles/appStyles';
@@ -141,6 +142,8 @@ export default function App() {
     navegarPara('typeblaster');
   };
 
+  const abrirSapoCacaRimas = () => navegarPara('sapo_caca_rimas');
+
   const iniciarQuestionario = () => {
     if (poolQuestoes.length === 0) return;
     const chavePool = `${materia}-${ano}`;
@@ -235,6 +238,10 @@ export default function App() {
     return <TypeBlasterScreen onVoltar={voltarAosJogos} />;
   }
 
+  if (screen === 'sapo_caca_rimas') {
+    return <SapoCacaRimasScreen onVoltar={voltarAosJogos} />;
+  }
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.container}>
@@ -307,7 +314,11 @@ export default function App() {
           />
         )}
         {screen === 'games' && (
-          <GamesScreen onMatemagica={abrirMatematica} onTypeBlaster={abrirTypeBlaster} />
+          <GamesScreen
+            onMatemagica={abrirMatematica}
+            onTypeBlaster={abrirTypeBlaster}
+            onSapoCacaRimas={abrirSapoCacaRimas}
+          />
         )}
         {screen === 'ranking' && <RankingScreen historico={historico} />}
       </ScrollView>

@@ -432,6 +432,13 @@ export const styles = StyleSheet.create({
     padding: 18,
     marginTop: 12,
   },
+  gameCardFrog: {
+    backgroundColor: '#064E3B',
+    borderColor: '#34D399',
+    borderWidth: 3,
+    padding: 18,
+    marginTop: 12,
+  },
   gameBadge: {
     alignSelf: 'flex-start',
     backgroundColor: 'rgba(255,255,255,0.08)',
@@ -473,6 +480,13 @@ export const styles = StyleSheet.create({
   gameButtonArcade: {
     backgroundColor: '#FF2BD6',
     borderColor: '#B7008E',
+  },
+  gameButtonFrog: {
+    backgroundColor: '#22C55E',
+    borderColor: '#15803D',
+  },
+  gameButtonFrogText: {
+    color: '#052E16',
   },
   gameWrapper: {
     flex: 1,

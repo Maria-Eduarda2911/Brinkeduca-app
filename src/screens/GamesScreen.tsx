@@ -7,9 +7,10 @@ import { styles } from '../styles/appStyles';
 type Props = {
   onMatemagica: () => void;
   onTypeBlaster: () => void;
+  onSapoCacaRimas: () => void;
 };
 
-export default function GamesScreen({ onMatemagica, onTypeBlaster }: Props) {
+export default function GamesScreen({ onMatemagica, onTypeBlaster, onSapoCacaRimas }: Props) {
   return (
     <>
       <Card style={styles.cardTop}>
@@ -41,6 +42,24 @@ export default function GamesScreen({ onMatemagica, onTypeBlaster }: Props) {
           </Text>
           <Button style={styles.gameButtonArcade} onPress={onTypeBlaster}>
             Jogar Type Blaster
+          </Button>
+        </Card>
+
+        <Card style={[styles.gameCardItem, styles.gameCardFrog]}>
+          <View style={styles.gameBadge}>
+            <Text style={styles.gameBadgeText}>Rimas & Vocabulário</Text>
+          </View>
+          <Text style={styles.gameCardTitle}>🐸 Sapo Caça-Rimas</Text>
+          <Text style={styles.gameEmojis}>🪷 🪰 🎵</Text>
+          <Text style={styles.gameCardDesc}>
+            Ajude o sapo a encontrar as palavras certas em desafios de rimas e vocabulário!
+          </Text>
+          <Button
+            style={styles.gameButtonFrog}
+            textStyle={styles.gameButtonFrogText}
+            onPress={onSapoCacaRimas}
+          >
+            Jogar Sapo Caça-Rimas
           </Button>
         </Card>
       </Card>
