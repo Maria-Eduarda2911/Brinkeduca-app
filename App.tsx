@@ -47,7 +47,12 @@ export default function App() {
   const [perguntasPartida, setPerguntasPartida] = useState<Question[]>([]);
   const [bancoPronto, setBancoPronto] = useState(false);
   const [conquistas, setConquistas] = useState<Conquista[]>([]);
-  const [resumoGamificacao, setResumoGamificacao] = useState({ quizzesConcluidos: 0, jogosExperimentados: 0, pontosAcumulados: 0, conquistasDesbloqueadas: 0 });
+  const [resumoGamificacao, setResumoGamificacao] = useState({
+    quizzesConcluidos: 0,
+    jogosExperimentados: 0,
+    pontosAcumulados: 0,
+    conquistasDesbloqueadas: 0,
+  });
   const [respostas, setRespostas] = useState<RespostaQuiz[]>([]);
   const ultimaPartidaRef = useRef<Record<string, number[]>>({});
 
@@ -101,7 +106,9 @@ export default function App() {
       }
     }
     inicializar();
-    return () => { ativo = false; };
+    return () => {
+      ativo = false;
+    };
   }, []);
 
   const atualizarGamificacao = async () => {
@@ -115,12 +122,21 @@ export default function App() {
   };
 
   const abrirMatematica = async () => {
-    try { await registrarJogoVisitado('matemagica'); } catch (error) { console.warn('Não foi possível registrar o jogo:', error); }
+    try {
+      await registrarJogoVisitado('matemagica');
+    } catch (error) {
+      console.warn('Não foi possível registrar o jogo:', error);
+    }
     await atualizarGamificacao();
     navegarPara('matemagica');
   };
+
   const abrirTypeBlaster = async () => {
-    try { await registrarJogoVisitado('typeblaster'); } catch (error) { console.warn('Não foi possível registrar o jogo:', error); }
+    try {
+      await registrarJogoVisitado('typeblaster');
+    } catch (error) {
+      console.warn('Não foi possível registrar o jogo:', error);
+    }
     await atualizarGamificacao();
     navegarPara('typeblaster');
   };
@@ -156,7 +172,11 @@ export default function App() {
   };
 
   const sairDaPartida = () => {
-    setIndice(0); setPontos(0); setSelecionada(null); setFim(false); setRespostas([]);
+    setIndice(0);
+    setPontos(0);
+    setSelecionada(null);
+    setFim(false);
+    setRespostas([]);
     voltar();
   };
   const voltarAosJogos = () => voltar();
@@ -166,44 +186,131 @@ export default function App() {
     const acertou = opcaoIndex === perguntaAtual.resposta_correta;
     setSelecionada(opcaoIndex);
     setPontos((valorAtual) => acertou ? valorAtual + 1 : valorAtual);
-    const novaResposta: RespostaQuiz = { id: perguntaAtual.id, pergunta: perguntaAtual.pergunta, selecionada: opcaoIndex, correta: perguntaAtual.resposta_correta, acertou, explicacao: perguntaAtual.explicacao };
+    const novaResposta: RespostaQuiz = {
+      id: perguntaAtual.id,
+      pergunta: perguntaAtual.pergunta,
+      selecionada: opcaoIndex,
+      correta: perguntaAtual.resposta_correta,
+      acertou,
+      explicacao: perguntaAtual.explicacao,
+    };
     setRespostas((valorAtual) => [...valorAtual, novaResposta]);
     const ultimoIndice = perguntas.length - 1;
     if (indice === ultimoIndice) {
       const pontuacaoFinal = acertou ? pontos + 1 : pontos;
       await salvarPontuacaoPessoal(materia, ano, pontuacaoFinal, perguntas.length);
-      try { await registrarConclusaoQuiz(materia, ano, pontuacaoFinal, perguntas.length); } catch (error) { console.warn('Não foi possível registrar a gamificação:', error); }
+      try {
+        await registrarConclusaoQuiz(materia, ano, pontuacaoFinal, perguntas.length);
+      } catch (error) {
+        console.warn('Não foi possível registrar a gamificação:', error);
+      }
       const dados = await obterRankingPessoal();
       setHistorico(Array.isArray(dados) ? dados : []);
       await atualizarGamificacao();
       setFim(true);
       return;
     }
-    setTimeout(() => { setIndice((valorAtual) => valorAtual + 1); setSelecionada(null); }, 700);
+    setTimeout(() => {
+      setIndice((valorAtual) => valorAtual + 1);
+      setSelecionada(null);
+    }, 700);
   };
 
-  if (!bancoPronto) return <SafeAreaView style={styles.safeArea}><View style={styles.container}><Text style={styles.sectionTitle}>Preparando o BrincaEduca…</Text><Text style={styles.emptyText}>Carregando questões e histórico.</Text></View></SafeAreaView>;
-  if (screen === 'matemagica') return <MatemagicaScreen onVoltar={voltarAosJogos} />;
-  if (screen === 'typeblaster') return <TypeBlasterScreen onVoltar={voltarAosJogos} />;
+  if (!bancoPronto) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.container}>
+          <Text style={styles.sectionTitle}>Preparando o BrincaEduca…</Text>
+          <Text style={styles.emptyText}>Carregando questões e histórico.</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
-  return <SafeAreaView style={styles.safeArea}>
-    <ScrollView contentContainerStyle={styles.container}>
-      <View style={styles.brandWrap}><Image source={require('./assets/logo.png')} style={styles.logo} resizeMode="contain" /></View>
-      {screen !== 'home' && <View style={styles.navigationBar}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Voltar à tela anterior" onPress={voltar} style={styles.navigationButton}>
-          <Text style={styles.navigationButtonText}>‹  Voltar</Text>
-        </Pressable>
-        <Text style={styles.navigationTitle}>{TITULOS_TELA[screen] ?? 'BrincaEduca'}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Ir para o início" onPress={irParaInicio} style={styles.navigationHomeButton}>
-          <Text style={styles.navigationHomeText}>⌂</Text>
-        </Pressable>
-      </View>}
-      {screen === 'home' && <HomeScreen onSelectQuiz={() => navegarPara('select_quiz')} onGames={() => navegarPara('games')} onRanking={() => navegarPara('ranking')} onAchievements={() => navegarPara('achievements')} />}
-      {screen === 'achievements' && <AchievementsScreen conquistas={conquistas} resumo={resumoGamificacao} />}
-      {screen === 'select_quiz' && <SelectQuizScreen materia={materia} setMateria={setMateria} ano={ano} setAno={setAno} quantidade={poolQuestoes.length} iniciar={iniciarQuestionario} />}
-      {screen === 'quiz' && <QuizScreen pergunta={perguntaAtual} perguntas={perguntas} indice={indice} materia={materia} ano={ano} pontos={pontos} selecionada={selecionada} fim={fim} progresso={progresso} respostas={respostas} responder={responder} sair={sairDaPartida} voltarMenu={irParaInicio} />}
-      {screen === 'games' && <GamesScreen onMatemagica={abrirMatematica} onTypeBlaster={abrirTypeBlaster} />}
-      {screen === 'ranking' && <RankingScreen historico={historico} />}
-    </ScrollView>
-  </SafeAreaView>;
+  if (screen === 'matemagica') {
+    return <MatemagicaScreen onVoltar={voltarAosJogos} />;
+  }
+
+  if (screen === 'typeblaster') {
+    return <TypeBlasterScreen onVoltar={voltarAosJogos} />;
+  }
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView contentContainerStyle={styles.container}>
+        <View style={styles.brandWrap}>
+          <Image
+            source={require('./assets/logo.png')}
+            style={styles.logo}
+            resizeMode="contain"
+          />
+        </View>
+        {screen !== 'home' && (
+          <View style={styles.navigationBar}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Voltar à tela anterior"
+              onPress={voltar}
+              style={styles.navigationButton}
+            >
+              <Text style={styles.navigationButtonText}>‹  Voltar</Text>
+            </Pressable>
+            <Text style={styles.navigationTitle}>
+              {TITULOS_TELA[screen] ?? 'BrincaEduca'}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Ir para o início"
+              onPress={irParaInicio}
+              style={styles.navigationHomeButton}
+            >
+              <Text style={styles.navigationHomeText}>⌂</Text>
+            </Pressable>
+          </View>
+        )}
+        {screen === 'home' && (
+          <HomeScreen
+            onSelectQuiz={() => navegarPara('select_quiz')}
+            onGames={() => navegarPara('games')}
+            onRanking={() => navegarPara('ranking')}
+            onAchievements={() => navegarPara('achievements')}
+          />
+        )}
+        {screen === 'achievements' && (
+          <AchievementsScreen conquistas={conquistas} resumo={resumoGamificacao} />
+        )}
+        {screen === 'select_quiz' && (
+          <SelectQuizScreen
+            materia={materia}
+            setMateria={setMateria}
+            ano={ano}
+            setAno={setAno}
+            quantidade={poolQuestoes.length}
+            iniciar={iniciarQuestionario}
+          />
+        )}
+        {screen === 'quiz' && (
+          <QuizScreen
+            pergunta={perguntaAtual}
+            perguntas={perguntas}
+            indice={indice}
+            materia={materia}
+            ano={ano}
+            pontos={pontos}
+            selecionada={selecionada}
+            fim={fim}
+            progresso={progresso}
+            respostas={respostas}
+            responder={responder}
+            sair={sairDaPartida}
+            voltarMenu={irParaInicio}
+          />
+        )}
+        {screen === 'games' && (
+          <GamesScreen onMatemagica={abrirMatematica} onTypeBlaster={abrirTypeBlaster} />
+        )}
+        {screen === 'ranking' && <RankingScreen historico={historico} />}
+      </ScrollView>
+    </SafeAreaView>
+  );
 }
